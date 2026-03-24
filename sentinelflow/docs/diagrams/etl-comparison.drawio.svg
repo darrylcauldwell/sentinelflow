@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1" width="860" height="420" viewBox="-10 -10 860 420"
+     content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram name=&quot;ETL Comparison&quot;&gt;&lt;mxGraphModel dx=&quot;860&quot; dy=&quot;420&quot; grid=&quot;1&quot; gridSize=&quot;10&quot; guides=&quot;1&quot; tooltips=&quot;1&quot; connect=&quot;1&quot; arrows=&quot;1&quot; fold=&quot;1&quot; page=&quot;1&quot; pageScale=&quot;1&quot; pageWidth=&quot;860&quot; pageHeight=&quot;420&quot; math=&quot;0&quot; shadow=&quot;0&quot;&gt;&lt;root&gt;&lt;mxCell id=&quot;0&quot;/&gt;&lt;mxCell id=&quot;1&quot; parent=&quot;0&quot;/&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;&lt;/diagram&gt;&lt;/mxfile&gt;">
+  <defs>
+    <style type="text/css">
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #1a1a1a; }
+      .section-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #555555; }
+      .label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #ffffff; }
+      .sublabel { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10px; fill: #999999; }
+      .cost-label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 600; }
+      .pod-label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 9px; fill: #ffffff; font-weight: 500; }
+      .fixed-box { rx: 6; ry: 6; stroke-width: 2; }
+      .arrow { fill: none; stroke: #999999; stroke-width: 2; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#999999"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="420" y="30" text-anchor="middle" class="title">Traditional ETL vs Knative ETL</text>
+
+  <!-- ========== TRADITIONAL ETL (top) ========== -->
+  <rect x="20" y="55" width="800" height="130" rx="10" ry="10" fill="#fafafa" stroke="#e0e0e0" stroke-width="1"/>
+  <text x="40" y="78" class="section-title">Traditional ETL — Fixed Resources</text>
+
+  <!-- Extract (fixed) -->
+  <rect x="60" y="95" width="160" height="50" class="fixed-box" fill="#5c6bc0" stroke="#3949ab"/>
+  <text x="140" y="117" text-anchor="middle" class="label">Extract</text>
+  <text x="140" y="133" text-anchor="middle" class="pod-label">2 pods (fixed)</text>
+
+  <!-- Arrow -->
+  <line x1="222" y1="120" x2="278" y2="120" class="arrow"/>
+
+  <!-- Transform (fixed) -->
+  <rect x="280" y="95" width="200" height="50" class="fixed-box" fill="#5c6bc0" stroke="#3949ab"/>
+  <text x="380" y="117" text-anchor="middle" class="label">Transform</text>
+  <text x="380" y="133" text-anchor="middle" class="pod-label">8 pods (fixed)</text>
+
+  <!-- Arrow -->
+  <line x1="482" y1="120" x2="538" y2="120" class="arrow"/>
+
+  <!-- Load (fixed) -->
+  <rect x="540" y="95" width="160" height="50" class="fixed-box" fill="#5c6bc0" stroke="#3949ab"/>
+  <text x="620" y="117" text-anchor="middle" class="label">Load</text>
+  <text x="620" y="133" text-anchor="middle" class="pod-label">2 pods (fixed)</text>
+
+  <!-- Cost -->
+  <text x="760" y="123" text-anchor="start" class="cost-label" fill="#c62828">$$$ / hr</text>
+  <text x="760" y="140" text-anchor="start" class="sublabel">always running</text>
+
+  <!-- ========== KNATIVE ETL — idle (middle) ========== -->
+  <rect x="20" y="205" width="800" height="130" rx="10" ry="10" fill="#f1f8e9" stroke="#c5e1a5" stroke-width="1"/>
+  <text x="40" y="228" class="section-title">Knative ETL — Idle (no data flowing)</text>
+
+  <!-- Extract (1 pod) -->
+  <rect x="60" y="245" width="100" height="50" class="fixed-box" fill="#43a047" stroke="#2e7d32"/>
+  <text x="110" y="267" text-anchor="middle" class="label">Extract</text>
+  <text x="110" y="283" text-anchor="middle" class="pod-label">1 pod</text>
+
+  <!-- Arrow -->
+  <line x1="162" y1="270" x2="278" y2="270" class="arrow"/>
+
+  <!-- Transform (0 pods) -->
+  <rect x="280" y="245" width="200" height="50" class="fixed-box" fill="none" stroke="#a5d6a7" stroke-dasharray="6,3"/>
+  <text x="380" y="267" text-anchor="middle" class="section-title" style="fill: #a5d6a7;">Transform</text>
+  <text x="380" y="283" text-anchor="middle" class="sublabel" style="fill: #a5d6a7;">0 pods (scaled to zero)</text>
+
+  <!-- Arrow -->
+  <line x1="482" y1="270" x2="538" y2="270" class="arrow"/>
+
+  <!-- Load (1 pod) -->
+  <rect x="540" y="245" width="100" height="50" class="fixed-box" fill="#43a047" stroke="#2e7d32"/>
+  <text x="590" y="267" text-anchor="middle" class="label">Load</text>
+  <text x="590" y="283" text-anchor="middle" class="pod-label">1 pod</text>
+
+  <!-- Cost -->
+  <text x="760" y="268" text-anchor="start" class="cost-label" fill="#2e7d32">$ / hr</text>
+  <text x="760" y="285" text-anchor="start" class="sublabel">near-zero cost</text>
+
+  <!-- ========== KNATIVE ETL — burst (bottom) ========== -->
+  <rect x="20" y="350" width="800" height="40" rx="10" ry="10" fill="#e8f5e9" stroke="#c5e1a5" stroke-width="1"/>
+  <text x="40" y="375" class="section-title">Knative ETL — Burst (1000 evt/s)</text>
+  <text x="380" y="375" class="sublabel">Extract (1 pod) → Transform (0–15 pods per stage, auto-scaled) → Load (1 pod)</text>
+  <text x="760" y="375" class="cost-label" fill="#ef6c00">$$ / hr</text>
+</svg>

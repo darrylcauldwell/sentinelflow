@@ -1,0 +1,24 @@
+# SentinelFlow Event Broker
+# Central message broker for the event-driven pipeline.
+# All CloudEvents flow through this broker and are routed to subscribers
+# via Triggers defined in 04-triggers.yaml.
+#
+# Event flow:
+#   event-generator -> broker -> sentiment-analyzer, priority-classifier
+#   sentiment-analyzer -> broker -> dashboard-backend
+#   priority-classifier -> broker -> alert-service, dashboard-backend
+#   alert-service -> broker -> dashboard-backend
+apiVersion: eventing.knative.dev/v1
+kind: Broker
+metadata:
+  name: sentinelflow-broker
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: sentinelflow-broker
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S

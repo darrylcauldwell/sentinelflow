@@ -1,0 +1,320 @@
+# SentinelFlow Knative Services
+# All microservices in the event-driven pipeline EXCEPT sentiment-analyzer,
+# which is defined solely in 05-traffic-split.yaml to avoid conflicts.
+#
+# Image references use short names (e.g. sentinelflow-event-generator).
+# Skaffold handles resolving these to full registry paths during deployment.
+#
+# BROKER_URL points all services to the central broker for CloudEvents routing.
+
+---
+# Event Generator
+# Produces simulated customer interaction events at a steady rate.
+# minScale: 1 ensures it is always running to continuously generate events.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: event-generator
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: event-generator
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: generator
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/class: kpa.autoscaling.knative.dev
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "10"
+        autoscaling.knative.dev/scale-down-delay: "30s"
+        autoscaling.knative.dev/window: "20s"
+        autoscaling.knative.dev/min-scale: "1"
+        autoscaling.knative.dev/max-scale: "1"
+      labels:
+        app.kubernetes.io/name: event-generator
+        app.kubernetes.io/part-of: sentinelflow
+        app.kubernetes.io/component: generator
+    spec:
+      containers:
+        - image: sentinelflow-event-generator
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BROKER_URL
+              value: "http://broker-ingress.knative-eventing.svc.cluster.local/sentinelflow/sentinelflow-broker"
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+
+---
+# Priority Classifier
+# Classifies incoming interactions by urgency/priority level.
+# Results are sent to both the alert-service and dashboard-backend via triggers.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: priority-classifier
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: priority-classifier
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: processor
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/class: kpa.autoscaling.knative.dev
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "10"
+        autoscaling.knative.dev/scale-down-delay: "30s"
+        autoscaling.knative.dev/window: "20s"
+        autoscaling.knative.dev/min-scale: "0"
+        autoscaling.knative.dev/max-scale: "15"
+      labels:
+        app.kubernetes.io/name: priority-classifier
+        app.kubernetes.io/part-of: sentinelflow
+        app.kubernetes.io/component: processor
+    spec:
+      containers:
+        - image: sentinelflow-priority-classifier
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BROKER_URL
+              value: "http://broker-ingress.knative-eventing.svc.cluster.local/sentinelflow/sentinelflow-broker"
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+
+---
+# Alert Service
+# Generates alerts for high-priority interactions.
+# Receives priority classification results and emits alert events
+# that are forwarded to the dashboard.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: alert-service
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: alert-service
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: processor
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/class: kpa.autoscaling.knative.dev
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "20"
+        autoscaling.knative.dev/scale-down-delay: "30s"
+        autoscaling.knative.dev/window: "20s"
+        autoscaling.knative.dev/min-scale: "0"
+        autoscaling.knative.dev/max-scale: "5"
+      labels:
+        app.kubernetes.io/name: alert-service
+        app.kubernetes.io/part-of: sentinelflow
+        app.kubernetes.io/component: processor
+    spec:
+      containers:
+        - image: sentinelflow-alert-service
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BROKER_URL
+              value: "http://broker-ingress.knative-eventing.svc.cluster.local/sentinelflow/sentinelflow-broker"
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+
+---
+# Dashboard Backend
+# WebSocket server that aggregates all pipeline results for the frontend.
+# minScale: 1 keeps it always running so WebSocket connections are never dropped.
+# Uses a ServiceAccount with RBAC permissions for pod watching and traffic management.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: dashboard-backend
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: dashboard-backend
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: dashboard
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/class: kpa.autoscaling.knative.dev
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "10"
+        autoscaling.knative.dev/scale-down-delay: "30s"
+        autoscaling.knative.dev/window: "20s"
+        autoscaling.knative.dev/min-scale: "1"
+        autoscaling.knative.dev/max-scale: "10"
+      labels:
+        app.kubernetes.io/name: dashboard-backend
+        app.kubernetes.io/part-of: sentinelflow
+        app.kubernetes.io/component: dashboard
+    spec:
+      serviceAccountName: dashboard-backend
+      containers:
+        - image: sentinelflow-dashboard-backend
+          ports:
+            - containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+
+---
+# Dashboard Frontend
+# Serves the React UI for visualising the event pipeline.
+# minScale: 1 keeps it always available for users.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: dashboard-frontend
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: dashboard-frontend
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: dashboard
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/class: kpa.autoscaling.knative.dev
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "10"
+        autoscaling.knative.dev/scale-down-delay: "30s"
+        autoscaling.knative.dev/window: "20s"
+        autoscaling.knative.dev/min-scale: "1"
+        autoscaling.knative.dev/max-scale: "10"
+      labels:
+        app.kubernetes.io/name: dashboard-frontend
+        app.kubernetes.io/part-of: sentinelflow
+        app.kubernetes.io/component: dashboard
+    spec:
+      containers:
+        - image: sentinelflow-dashboard-frontend
+          ports:
+            - containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5

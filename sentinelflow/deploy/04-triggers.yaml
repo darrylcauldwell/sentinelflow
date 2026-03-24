@@ -1,0 +1,205 @@
+# SentinelFlow Knative Triggers
+# Routes CloudEvents from the broker to the appropriate subscriber services
+# based on the event type attribute.
+#
+# Event routing topology:
+#
+#   com.sentinelflow.interaction
+#     -> sentiment-analyzer   (analyse sentiment)
+#     -> priority-classifier  (classify urgency)
+#
+#   com.sentinelflow.sentiment.result
+#     -> dashboard-backend    (display sentiment results)
+#
+#   com.sentinelflow.priority.result
+#     -> alert-service        (generate alerts for high priority)
+#     -> dashboard-backend    (display priority results)
+#
+#   com.sentinelflow.alert
+#     -> dashboard-backend    (display alerts)
+
+---
+# Fan-out: interaction events go to the sentiment analyzer
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: interaction-to-sentiment
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: interaction-to-sentiment
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  broker: sentinelflow-broker
+  filter:
+    attributes:
+      type: com.sentinelflow.interaction
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: sentiment-analyzer
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S
+    deadLetterSink:
+      ref:
+        apiVersion: serving.knative.dev/v1
+        kind: Service
+        name: dashboard-backend
+
+---
+# Fan-out: interaction events also go to the priority classifier
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: interaction-to-priority
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: interaction-to-priority
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  broker: sentinelflow-broker
+  filter:
+    attributes:
+      type: com.sentinelflow.interaction
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: priority-classifier
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S
+    deadLetterSink:
+      ref:
+        apiVersion: serving.knative.dev/v1
+        kind: Service
+        name: dashboard-backend
+
+---
+# Priority results trigger the alert service for high-priority items
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: priority-to-alert
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: priority-to-alert
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  broker: sentinelflow-broker
+  filter:
+    attributes:
+      type: com.sentinelflow.priority.result
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: alert-service
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S
+    deadLetterSink:
+      ref:
+        apiVersion: serving.knative.dev/v1
+        kind: Service
+        name: dashboard-backend
+
+---
+# Sentiment results are forwarded to the dashboard for display
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: sentiment-result-to-dashboard
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: sentiment-result-to-dashboard
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  broker: sentinelflow-broker
+  filter:
+    attributes:
+      type: com.sentinelflow.sentiment.result
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: dashboard-backend
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S
+    deadLetterSink:
+      ref:
+        apiVersion: serving.knative.dev/v1
+        kind: Service
+        name: dashboard-backend
+
+---
+# Priority results are also forwarded to the dashboard for display
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: priority-result-to-dashboard
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: priority-result-to-dashboard
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  broker: sentinelflow-broker
+  filter:
+    attributes:
+      type: com.sentinelflow.priority.result
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: dashboard-backend
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S
+    deadLetterSink:
+      ref:
+        apiVersion: serving.knative.dev/v1
+        kind: Service
+        name: dashboard-backend
+
+---
+# Alerts are forwarded to the dashboard for display and notification
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: alert-to-dashboard
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: alert-to-dashboard
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: eventing
+spec:
+  broker: sentinelflow-broker
+  filter:
+    attributes:
+      type: com.sentinelflow.alert
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: dashboard-backend
+  delivery:
+    retry: 3
+    backoffPolicy: exponential
+    backoffDelay: PT1S
+    deadLetterSink:
+      ref:
+        apiVersion: serving.knative.dev/v1
+        kind: Service
+        name: dashboard-backend

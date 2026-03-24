@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1" width="920" height="480" viewBox="-10 -10 920 480"
+     content="&lt;mxfile host=&quot;app.diagrams.net&quot;&gt;&lt;diagram name=&quot;AI Inference Pipeline&quot;&gt;&lt;mxGraphModel dx=&quot;920&quot; dy=&quot;480&quot; grid=&quot;1&quot; gridSize=&quot;10&quot; guides=&quot;1&quot; tooltips=&quot;1&quot; connect=&quot;1&quot; arrows=&quot;1&quot; fold=&quot;1&quot; page=&quot;1&quot; pageScale=&quot;1&quot; pageWidth=&quot;920&quot; pageHeight=&quot;480&quot; math=&quot;0&quot; shadow=&quot;0&quot;&gt;&lt;root&gt;&lt;mxCell id=&quot;0&quot;/&gt;&lt;mxCell id=&quot;1&quot; parent=&quot;0&quot;/&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;&lt;/diagram&gt;&lt;/mxfile&gt;">
+  <defs>
+    <style type="text/css">
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #1a1a1a; }
+      .node-label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #ffffff; }
+      .node-sublabel { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 9px; fill: #ffffff; opacity: 0.85; }
+      .event-label { font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace; font-size: 9px; fill: #5c6bc0; font-weight: 500; }
+      .broker-box { rx: 8; ry: 8; fill: #e8f5e9; stroke: #2e7d32; stroke-width: 2; }
+      .broker-label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #2e7d32; }
+      .service-box { rx: 8; ry: 8; stroke-width: 2; }
+      .arrow { fill: none; stroke: #666666; stroke-width: 1.5; marker-end: url(#arrowhead); }
+      .arrow-event { fill: none; stroke: #5c6bc0; stroke-width: 1.5; stroke-dasharray: 6,3; marker-end: url(#arrowhead-event); }
+      .fanout { fill: none; stroke: #2e7d32; stroke-width: 2; marker-end: url(#arrowhead-fanout); }
+      .legend-text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10px; fill: #666666; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#666666"/>
+    </marker>
+    <marker id="arrowhead-event" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#5c6bc0"/>
+    </marker>
+    <marker id="arrowhead-fanout" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2e7d32"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="450" y="30" text-anchor="middle" class="title">AI Inference Pipeline on Knative</text>
+
+  <!-- User Request -->
+  <rect x="20" y="180" width="130" height="55" class="service-box" fill="#78909c" stroke="#546e7a"/>
+  <text x="85" y="205" text-anchor="middle" class="node-label">User Request</text>
+  <text x="85" y="220" text-anchor="middle" class="node-sublabel">HTTP / gRPC</text>
+
+  <!-- Broker (input) -->
+  <rect x="200" y="175" width="100" height="65" class="broker-box"/>
+  <text x="250" y="205" text-anchor="middle" class="broker-label">Broker</text>
+  <text x="250" y="220" text-anchor="middle" class="event-label">fan-out</text>
+
+  <!-- Arrow: User → Broker -->
+  <line x1="150" y1="207" x2="198" y2="207" class="arrow"/>
+
+  <!-- Embedding Service -->
+  <rect x="370" y="70" width="170" height="55" class="service-box" fill="#7e57c2" stroke="#5e35b1"/>
+  <text x="455" y="93" text-anchor="middle" class="node-label">Embedding Service</text>
+  <text x="455" y="110" text-anchor="middle" class="node-sublabel">1-3 pods | scale-to-zero</text>
+
+  <!-- Safety Filter -->
+  <rect x="370" y="290" width="170" height="55" class="service-box" fill="#ef5350" stroke="#c62828"/>
+  <text x="455" y="313" text-anchor="middle" class="node-label">Safety Filter</text>
+  <text x="455" y="330" text-anchor="middle" class="node-sublabel">1 pod | content policy</text>
+
+  <!-- Fan-out: Broker → Embedding -->
+  <path d="M 300 190 C 340 190, 340 97, 368 97" class="fanout"/>
+
+  <!-- Fan-out: Broker → Safety -->
+  <path d="M 300 225 C 340 225, 340 317, 368 317" class="fanout"/>
+
+  <!-- Broker (middle) -->
+  <rect x="580" y="115" width="80" height="50" class="broker-box"/>
+  <text x="620" y="143" text-anchor="middle" class="broker-label">Broker</text>
+
+  <!-- Arrow: Embedding → Broker -->
+  <path d="M 540 97 C 560 97, 560 130, 578 130" class="arrow-event"/>
+  <text x="555" y="90" text-anchor="middle" class="event-label">embedding.result</text>
+
+  <!-- RAG Retriever -->
+  <rect x="580" y="30" width="150" height="55" class="service-box" fill="#42a5f5" stroke="#1565c0"/>
+  <text x="655" y="53" text-anchor="middle" class="node-label">RAG Retriever</text>
+  <text x="655" y="70" text-anchor="middle" class="node-sublabel">1-5 pods | vector search</text>
+
+  <!-- Arrow: Broker → RAG -->
+  <path d="M 620 115 L 640 87" class="fanout"/>
+
+  <!-- Broker (inference routing) -->
+  <rect x="680" y="175" width="80" height="65" class="broker-box"/>
+  <text x="720" y="200" text-anchor="middle" class="broker-label">Broker</text>
+  <text x="720" y="218" text-anchor="middle" class="event-label">context</text>
+  <text x="720" y="230" text-anchor="middle" class="event-label">routing</text>
+
+  <!-- Arrow: RAG → Broker -->
+  <path d="M 720 85 C 730 85, 730 173, 720 173" class="arrow-event"/>
+  <text x="745" y="130" text-anchor="start" class="event-label">context</text>
+
+  <!-- Arrow: Safety → Broker -->
+  <path d="M 540 310 C 640 310, 700 280, 710 242" class="arrow-event"/>
+  <text x="620" y="300" text-anchor="middle" class="event-label">filter.result</text>
+
+  <!-- LLM Inference -->
+  <rect x="390" y="170" width="160" height="70" class="service-box" fill="#ff7043" stroke="#d84315"/>
+  <text x="470" y="195" text-anchor="middle" class="node-label">LLM Inference</text>
+  <text x="470" y="213" text-anchor="middle" class="node-sublabel">1-10 pods | GPU-backed</text>
+  <text x="470" y="228" text-anchor="middle" class="node-sublabel">scale-to-zero between requests</text>
+
+  <!-- Arrow: Broker → LLM -->
+  <path d="M 680 210 C 620 210, 580 205, 552 205" class="fanout"/>
+
+  <!-- Response Assembler -->
+  <rect x="770" y="330" width="150" height="55" class="service-box" fill="#26a69a" stroke="#00897b"/>
+  <text x="845" y="353" text-anchor="middle" class="node-label">Response Assembler</text>
+  <text x="845" y="370" text-anchor="middle" class="node-sublabel">1 pod | combines results</text>
+
+  <!-- Arrow: LLM → result -->
+  <path d="M 470 240 C 470 330, 600 357, 768 357" class="arrow-event"/>
+  <text x="580" y="345" text-anchor="middle" class="event-label">inference.result</text>
+
+  <!-- Arrow: Broker → Response Assembler -->
+  <path d="M 760 230 C 790 280, 820 310, 835 328" class="fanout"/>
+
+  <!-- Legend -->
+  <rect x="20" y="405" width="860" height="45" rx="6" ry="6" fill="#f5f5f5" stroke="#e0e0e0" stroke-width="1"/>
+  <text x="40" y="432" class="legend-text">Each stage scales independently via Knative KPA. GPU-backed inference scales to zero between request bursts — no idle GPU cost.</text>
+  <line x1="700" y1="428" x2="740" y2="428" class="fanout" style="marker-end: none;"/>
+  <text x="748" y="432" class="legend-text">Broker fan-out</text>
+  <line x1="800" y1="428" x2="840" y2="428" class="arrow-event" style="marker-end: none;"/>
+  <text x="848" y="432" class="legend-text">Event</text>
+</svg>

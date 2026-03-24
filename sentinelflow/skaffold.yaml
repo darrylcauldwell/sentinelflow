@@ -1,0 +1,65 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: sentinelflow
+build:
+  artifacts:
+    - image: sentinelflow-event-generator
+      context: services/event-generator
+      ko:
+        main: .
+        flags: ["-trimpath"]
+        ldflags: ["-s", "-w", "-buildid="]
+        env: ["CGO_ENABLED=0"]
+    - image: sentinelflow-sentiment-v1
+      context: services/sentiment-v1
+      ko:
+        main: .
+        flags: ["-trimpath"]
+        ldflags: ["-s", "-w", "-buildid="]
+        env: ["CGO_ENABLED=0"]
+    - image: sentinelflow-sentiment-v2
+      context: services/sentiment-v2
+      ko:
+        main: .
+        flags: ["-trimpath"]
+        ldflags: ["-s", "-w", "-buildid="]
+        env: ["CGO_ENABLED=0"]
+    - image: sentinelflow-priority-classifier
+      context: services/priority-classifier
+      ko:
+        main: .
+        flags: ["-trimpath"]
+        ldflags: ["-s", "-w", "-buildid="]
+        env: ["CGO_ENABLED=0"]
+    - image: sentinelflow-alert-service
+      context: services/alert-service
+      ko:
+        main: .
+        flags: ["-trimpath"]
+        ldflags: ["-s", "-w", "-buildid="]
+        env: ["CGO_ENABLED=0"]
+    - image: sentinelflow-dashboard-backend
+      context: dashboard/backend
+      ko:
+        main: .
+        flags: ["-trimpath"]
+        ldflags: ["-s", "-w", "-buildid="]
+        env: ["CGO_ENABLED=0"]
+    - image: sentinelflow-dashboard-frontend
+      context: dashboard/frontend
+      docker:
+        dockerfile: Dockerfile
+  tagPolicy:
+    sha256: {}
+manifests:
+  rawYaml:
+    - deploy/00-namespace.yaml
+    - deploy/01-rbac.yaml
+    - deploy/02-broker.yaml
+    - deploy/03-services.yaml
+    - deploy/04-triggers.yaml
+    - deploy/05-traffic-split.yaml
+    - deploy/06-network-policy.yaml
+deploy:
+  kubectl: {}

@@ -1,0 +1,58 @@
+# SentinelFlow RBAC
+# The dashboard backend needs namespace-scoped permissions to:
+#   - Watch pods for real-time scaling metrics
+#   - Read and patch Knative Services for traffic splitting control
+
+---
+# ServiceAccount used by the dashboard-backend Knative Service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dashboard-backend
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: dashboard-backend
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: rbac
+
+---
+# Role granting namespace-scoped permissions for pod monitoring and Knative traffic management
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sentinelflow-dashboard
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: sentinelflow-dashboard
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: rbac
+rules:
+  # Pod monitoring - used by the dashboard to show real-time scaling activity
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  # Knative Service management - used to read config and apply traffic splits
+  - apiGroups: ["serving.knative.dev"]
+    resources: ["services"]
+    resourceNames: ["sentiment-analyzer"]
+    verbs: ["get", "patch"]
+
+---
+# Bind the Role to the dashboard-backend ServiceAccount in the sentinelflow namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sentinelflow-dashboard
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: sentinelflow-dashboard
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: rbac
+subjects:
+  - kind: ServiceAccount
+    name: dashboard-backend
+    namespace: sentinelflow
+roleRef:
+  kind: Role
+  name: sentinelflow-dashboard
+  apiGroup: rbac.authorization.k8s.io

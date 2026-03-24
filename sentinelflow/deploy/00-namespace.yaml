@@ -1,0 +1,14 @@
+# SentinelFlow Namespace
+# Creates the namespace with Knative Eventing injection enabled.
+# The eventing.knative.dev/injection label tells Knative to automatically
+# create a default broker in this namespace (though we define our own explicitly).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sentinelflow
+  labels:
+    eventing.knative.dev/injection: enabled
+    app.kubernetes.io/part-of: sentinelflow
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

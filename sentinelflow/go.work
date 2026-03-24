@@ -1,0 +1,11 @@
+go 1.26
+
+use (
+	./services/event-generator
+	./services/sentiment-v1
+	./services/sentiment-v2
+	./services/priority-classifier
+	./services/alert-service
+	./dashboard/backend
+	./shared/ceutil
+)

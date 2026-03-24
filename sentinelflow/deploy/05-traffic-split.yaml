@@ -1,0 +1,84 @@
+# SentinelFlow Traffic Split - Canary Deployment for Sentiment Analyzer
+#
+# This is the SOLE definition of the sentiment-analyzer Knative Service.
+# It defines both v1 and v2 revisions with traffic split configuration
+# for canary deployments.
+#
+# To gradually shift traffic from v1 to v2:
+#   - Start:  v1=100%, v2=0%   (this file as-is)
+#   - Test:   v1=90%,  v2=10%  (edit percents, re-apply)
+#   - Ramp:   v1=50%,  v2=50%
+#   - Full:   v1=0%,   v2=100%
+#
+# Apply with: kubectl apply -f 05-traffic-split.yaml
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: sentiment-analyzer
+  namespace: sentinelflow
+  labels:
+    app.kubernetes.io/name: sentiment-analyzer
+    app.kubernetes.io/part-of: sentinelflow
+    app.kubernetes.io/component: processor
+spec:
+  # The template defines the latest revision (v2).
+  # Knative creates this revision and then applies the traffic block below.
+  template:
+    metadata:
+      name: sentiment-analyzer-v2
+      annotations:
+        autoscaling.knative.dev/class: kpa.autoscaling.knative.dev
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "10"
+        autoscaling.knative.dev/scale-down-delay: "30s"
+        autoscaling.knative.dev/window: "20s"
+        autoscaling.knative.dev/min-scale: "0"
+        autoscaling.knative.dev/max-scale: "20"
+      labels:
+        app.kubernetes.io/name: sentiment-analyzer
+        app.kubernetes.io/part-of: sentinelflow
+        app.kubernetes.io/component: processor
+    spec:
+      containers:
+        - image: sentinelflow-sentiment-v2
+          ports:
+            - containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: BROKER_URL
+              value: "http://broker-ingress.knative-eventing.svc.cluster.local/sentinelflow/sentinelflow-broker"
+            - name: VERSION
+              value: "v2"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+  # Traffic split between the two named revisions.
+  # Adjust percentages to control the canary rollout.
+  # Both revisions must exist before applying this configuration.
+  traffic:
+    - revisionName: sentiment-analyzer-v1
+      percent: 100
+    - revisionName: sentiment-analyzer-v2
+      percent: 0
